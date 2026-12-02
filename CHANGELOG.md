@@ -1,5 +1,16 @@
 # Changelog
 
+## v3.6.101 (2026-12-02)
+
+### 清理
+
+- 删除安装副本里孤立的 `scripts/hook-session-start-kimi.sh`。本机已无 `~/.kimi-code/config.toml` 与 `~/.kimi-code/hooks/` 备份，Kimi Code 不再引用它；改用 DSH 后不需要这个 SessionStart hook。
+- `llm-wiki-upgrade` 不再在升级后从 `~/.kimi-code/hooks/` 补回该文件，避免已删除的平台侧 hook 被复活。
+
+### 同步说明
+
+- 安装副本的 `scripts/` 与 clone 一致（clone 本来就不含该文件）；`hook-session-start-kimi.sh` 不再作为例外保留。
+
 ## v3.6.100 (2026-12-02)
 
 ### 修复

@@ -96,13 +96,6 @@ echo "UPGRADE_EXIT=$?"
 
 如果 `UPGRADE_EXIT` 非 0，告知用户升级失败，展示关键信息，清理临时目录后停止流程。
 
-安装器的 `scripts/` 是整目录替换。仓库里不带的平台侧 hook（例如 Kimi Code 的 `hook-session-start-kimi.sh`，通常备份在 `~/.kimi-code/hooks/`）会在升级后消失；若本机存在该备份，升级成功后补回：
-
-```bash
-[ -f "$HOME/.kimi-code/hooks/hook-session-start-kimi.sh" ] && \
-  cp "$HOME/.kimi-code/hooks/hook-session-start-kimi.sh" "$SKILL_DIR_REAL/scripts/"
-```
-
 ### Step 5：清理临时目录
 
 ```bash
