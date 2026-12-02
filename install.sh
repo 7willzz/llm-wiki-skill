@@ -42,7 +42,7 @@ DEP_SKILLS=()
 
 list_companion_skill_sources() {
   case "$1" in
-    claude)
+    claude|dsh)
       printf '%s\n' "platforms/claude/companions/llm-wiki-upgrade"
       ;;
   esac
@@ -60,11 +60,11 @@ err()   { printf '\033[31m[错误]\033[0m %s\n' "$1" >&2; }
 usage() {
   cat <<'EOF'
 用法：
-  bash install.sh --platform <claude|codex|openclaw|hermes|auto> [--dry-run]
+  bash install.sh --platform <claude|codex|openclaw|hermes|dsh|auto> [--dry-run]
   bash install.sh --platform claude --install-hooks
   bash install.sh --install-hooks
   bash install.sh --uninstall-hooks
-  bash install.sh --upgrade [--platform <claude|codex|openclaw|hermes|auto>]
+  bash install.sh --upgrade [--platform <claude|codex|openclaw|hermes|dsh|auto>]
   bash install.sh --platform codex --with-optional-adapters
 
 选项：
@@ -658,7 +658,7 @@ if [ "$PLATFORM" = "auto" ]; then
   if [ "${#detected_platforms[@]}" -eq 1 ]; then
     PLATFORM="${detected_platforms[0]}"
   elif [ "${#detected_platforms[@]}" -eq 0 ]; then
-    err "没有检测到受支持的平台目录。请显式传入 --platform claude|codex|openclaw|hermes"
+    err "没有检测到受支持的平台目录。请显式传入 --platform claude|codex|openclaw|hermes|dsh"
     exit 1
   else
     err "检测到多个可用平台：${detected_platforms[*]}。请显式传入 --platform"

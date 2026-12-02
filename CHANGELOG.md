@@ -1,5 +1,89 @@
 # Changelog
 
+## v3.6.100 (2026-12-02)
+
+### 修复
+
+- `scripts/style-check.sh` 回灌脚手架词 WARN：`SCAFFOLD_PAT` 覆盖「同一把尺／同一条线／也成／改到头／这一节算的是／尺子落在／正是这条线的下一步」等元比较句式，命中只报 WARN、由人判断是否用虚词硬连内容。
+- 由来：这段 WARN 此前只存在于安装副本（`~/.agents/skills/llm-wiki/scripts/style-check.sh`，2026-11-11），my-custom clone 没有。`install.sh` 的 `copy_item()` 是 `rm -rf` + `cp -R`，若从 clone 覆盖安装会静默丢掉这道闸门；本次先回灌 clone，再同步安装副本。
+
+### 同步说明
+
+- 安装副本与 `my-custom` clone 的 `style-check.sh` 现已一致；`hook-session-start-kimi.sh` 仍是平台侧文件，不进入仓库。
+- 本条目同时带上此前未提交的 v3.6.96–99 SKILL.md 改动，一起推送。
+
+## v3.6.99 (2026-12-02)
+
+### 变更
+
+- `--verify` 改比链接目标（`[[target#anchor|display]]` 只取 `target#anchor`），显示文字可以随句子改写；目标或锚点变了才报 `VERIFY_FAIL`。旧实现比整串 `[[...]]`，把 `[[X|那段经历]]` 改成 `[[X|东北财经大学]]` 这种合法改写误判为链接删除/新增。
+- 新增 `--verify --show-edits`：用 `difflib` 打印 baseline 与当前正文的增删行（8000 字上限、两行上下文），给“复读改动句”提供材料。它只给材料，不判语义。
+- manifest 覆盖前存档为 `/tmp/humanizer-batch-manifest-<vault>-<时间戳>.json`，打印 `MANIFEST_ARCHIVED`；清理 7 天前的存档。二轮 `--diff` 不再无声抹掉首轮证据。
+- batch 路径按 vault 哈希分开：`/tmp/humanizer-batch-<vault>.md`；`--sample`、`--lint` 各写自己的文件，不再撞进行中的 diff 批次。
+- 新增 `--freeze`：把 manifest 页当前文本快照到 `/tmp/humanizer-last-<vault>/`；每个 manifest 第一次成功 `--verify` 自动拍快照并标 `frozen`，后续 verify 不覆盖；手动重拍需 `--freeze --force`。
+- 新增 `--diff --since last`（或显式目录），只抽与快照文本不同的段落，按去空白段落文本比对；只认已 `frozen` 的 manifest，否则 `NO_LAST`。12c、冷校验或之后任何改正文的步骤都只补抽改动段，不再全量重读。本轮实测二轮 48 段可降到 5 段。
+- 12a 补：首轮 verify 自动 freeze；补抽段数 >20 或涉及页 >10 时另派轻量 subagent 读 `--show-edits` 与相关原文段；报告写「首轮 X 段＋后补抽 Y 段、改 Z 段」。
+- 新增 `.scripts/selftest-humanizer-batch.sh`：临时 git 仓库覆盖显示文字/锚点、自动 freeze、`--freeze --force`、`--since`、存档、续跑、纯删除、路径隔离，31 项检查。
+- 冷校验细化 3-d 补一句：冷校验只读，语感修正由主会话落笔，落笔后按 12a 的 `--since last` 补跑，不重跑全量。
+
+### 同步说明
+
+- vault 侧 `humanizer-batch.py`、`selftest-humanizer-batch.sh` 与 `ingest-rules.md` 组 7、`CLAUDE.md` 闸门 2、`lint-all.sh` ⑭ 已同口径；安装副本与 `my-custom` clone 的 `SKILL.md` 一致，不覆盖安装、不推送。
+
+## v3.6.98 (2026-12-02)
+
+### 变更
+
+- 12a 续跑改读首轮 manifest（`/tmp/humanizer-batch-manifest-<vault>.json`）：首轮 `--diff` 锁定完整段落清单与 baseline，`--start` 只按清单切片，不再重算。修实测漏段：首轮抽 3 段中的前 2 段，删掉第 1 段后 `--start 2` 旧实现直接 `BATCH_DONE`，原第 3 段永远轮不到。续跑只用 `--start`，不用再敲页列表；manifest 缺失或页列表不一致分别报 `MANIFEST_MISSING` / `MANIFEST_MISMATCH`。
+- 纯删除的 hunk（新文件侧 count=0）取删除点前后行号，硬换行段落删掉整行也能抽到。
+- `--verify` 可省略页与 baseline，默认读 manifest；成功输出收成 `VERIFY_OK (n 页)`，逐页 `✓` 只在 `--verbose`；无 baseline 且页面有未提交改动时打印警告。
+- 新增 `--lint`：最近 N 页 + 随机 M 页一次抽成一批（默认 10+10、6000 字、seed 为当天），lint 2.5 改为一条命令。
+- 过滤 HTML/Obsidian 注释；清理 7 天前的 baseline/manifest；manifest 与 baseline 按 vault 路径哈希隔离，避免多库/临时仓库互相覆盖。
+- 12a 补一句：批与批之间不要合并或拆分段落；跨批结构调整留到全部批跑完再手工做。
+
+### 同步说明
+
+- vault 侧 `humanizer-batch.py` 与 `ingest-rules.md`、`CLAUDE.md`、`lint-all.sh` ⑭ 已同口径；安装副本与 `my-custom` clone 的 `SKILL.md` 一致，不覆盖安装、不推送。
+
+## v3.6.97 (2026-12-02)
+
+### 变更
+
+- 12a 补生效方式：`humanizer-zh` 装好不等于默认生效，正文要显式调用；同一会话已加载过就不重复加载，省 token。
+- 12a 改为闭环：`--diff` 抽段后，输出有 `NEXT=<n>` 就带 `--start <n>` 续跑到 `BATCH_DONE`；首轮 `--diff` 自动给页面拍快照并打印 `BASELINE=<目录>`，改完跑 `--verify --baseline <目录>`，`VERIFY_OK` 才进 12b。`--verify` 比较 wikilink 精确串与数字 token（frontmatter 除外），能抓住只改链接显示文字或数字的误改。用基线而不是 HEAD，是因为 ingest 时 HEAD 还是消化前版本，拿它验会把本轮新增的链接/数字全判成差异。
+- 12a 补语感边界：真对比（两部分都有信息、否定部分在纠正误解）保留，只删抬高语气的假对比。
+- 12a 报告口径改为 `humanizer：改 N 段（M 批）／NO_PROSE；verify 通过`。
+- lint 2.5 注明 `--sample` 是候选优先、不是均匀随机，页级随机性由选页保证。
+
+### 同步说明
+
+- vault 侧 `humanizer-batch.py` 同步增 `--start` / `--verify`，`--diff` 默认只扫 `topics/entities/comparisons/synthesis`；`ingest-rules.md`、`CLAUDE.md`、`lint-all.sh` ⑭ 已同口径。安装副本与 `my-custom` clone 的 `SKILL.md` 一致，不覆盖安装、不推送。
+
+## v3.6.96 (2026-12-01)
+
+### 变更
+
+- ingest 工作流增步骤 12a「语感复核（humanizer-zh，只改本轮散文）」：先跑 vault 根目录的 `.scripts/humanizer-batch.py --diff <改动页…>` 抽段，返回 `NO_PROSE` 则跳过；否则加载 humanizer-zh，只改 `/tmp/humanizer-batch.md` 里的段落。一次 ingest 只调用一次 skill，批处理上限 8000 字，改完数 `[[` 不变量。排在 12b style-check 之前，让冷校验看到最终文本。
+- 工作流 2 的 Step 9/10 增加写作约束：正文落笔即按 humanizer-zh 判据写（假对比、标签回指、段末升华），不先写模板再返工；12a 只做 diff 复核。
+- 工作流 5（lint）增步骤 2.5「语感抽检」：最近更新 10 页用 `--diff`，随机 10 页用 `--sample --max-per-page 2 --max-chars 6000`，一次调用 skill，只报告不改文件；`NO_PROSE` 不加载 skill。
+- 分层依据照 Claude Code 自身：确定性检查贴着编辑动作跑（hook），需要判断的检查只看 diff、在评审边界跑一次（code review/CI），全库审计只在定期 lint 抽样。避免整页重复投喂，省 token。
+
+### 同步说明
+
+- 本 vault 另增 `.scripts/humanizer-batch.py`（只读抽段）与 `ingest-rules.md`、`CLAUDE.md`、`lint-all.sh` ⑭ 的对应说明；脚本属 vault 格式层，不进技能仓库。安装副本与 `my-custom` clone 的 `SKILL.md` 保持一致。
+
+## v3.6.95 (2026-11-16)
+
+### 变更
+
+- 指路句候选巡逻接入工作流：`SKILL.md` 工作流 5（lint）Step 0 增加可选的 `wiki-patrol.sh` 全库调用（vault 根目录存在 `.scripts/wiki-patrol.sh` 时才跑，其他 vault 跳过）；工作流 2 增步骤 12c，ingest 收尾只跑 `--diff <本次改动的 wiki 正文页…>`，明确「全库扫描只在 lint 做」。
+- 由来：本 vault 的 `wiki-patrol.sh` 原先只在手工收尾时被单独调用，全库扫描容易被当成本轮 ingest 的问题；改为 lint 全库、ingest 只扫改动页，两种用法写进 SKILL.md 与 `ingest-rules.md`。
+- `wiki-patrol.sh` 无参数全库模式在输出顶部加提示；用法头注明 lint 全库／ingest `--diff`。
+
+### 同步说明
+
+- 安装副本与 `my-custom` clone 的 `SKILL.md` 本次保持一致（含此前的冷校验朗读关一段）。
+
 ## v3.6.94 (2026-10-29)
 
 ### 新增

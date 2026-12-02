@@ -5,6 +5,7 @@
 #         + 框架名词当链接显示文字（"|完整界定]]""|完整论述]]"这类空框架词，属"为挂链接而生的句子"）
 #         + 判断页链接当显示文字（"|当日判断]]""|同日判断]]"这类页名；source 目录豁免）
 #   WARN  = [[wiki/…]] 路径前缀链接（可能存在合法消歧用例，如 _index、与素材原文同名的裸名歧义）
+#         + 脚手架词嫌疑（同一把尺/同一条线/也成/改到头/这一节算的是/尺子落在/正是这条线的下一步）
 # 用法: bash style-check.sh [vault 根目录]    默认取参数 1；不传则用 $PWD
 #   传 vault 根目录时自动扫描「根/index.md + 根/wiki/**」；传子目录时只扫该目录。
 # 退出码: 0 = 无 ERROR（WARN 允许存在，由人确认）; 1 = 有 ERROR 或参数错误
@@ -40,6 +41,10 @@ JUDGE_LABEL_EXCLUDE=(--exclude-dir='.git' --exclude-dir='raw' --exclude-dir='.wi
 
 # WARN 级：wiki/ 路径前缀链接
 WARN_PAT='\[\[wiki/'
+
+# WARN 级（二）：脚手架词——元比较/框架缝合的高发句式。只报 WARN，由人判断：
+# 关键词本身可能合法（如引用原文、真指两把尺子），命中的是"用虚词把内容硬连起来"的嫌疑。
+SCAFFOLD_PAT='同一把尺|同一条线([^索]|$)|也成[。，；]|改到头|这一节算的是|尺子(可以|能)?落在|正是这条线的下一步|^另一侧的读数|^这一侧的读数|^读数落在|^先说[^。]{0,30}[。：]|^落到[^。]{0,40}[：。]|^值得注意的是，|^换个角度|^再往深一层，|^更关键的是，|\[\[[^]]+\]\](这一环|这一条|这一块|这一层|这一格)'
 
 err=0; warn=0
 
@@ -83,11 +88,25 @@ for pat in "$WARN_PAT"; do
   done < <(grep -r -n -E --include='*.md' "${EXCLUDE_DIR[@]}" "${EXCLUDE_FILE[@]}" "$pat" "${SCAN_PATHS[@]}" 2>/dev/null)
 done
 
+# WARN 级（二）：脚手架词——命中不等于违规，逐条看是否用"同一把尺/同一条线/也成"硬连内容。
+for pat in "$SCAFFOLD_PAT"; do
+  while IFS= read -r line; do
+    [ -z "$line" ] && continue
+    f=${line%%:*}
+    rest=${line#*:}
+    ln=${rest%%:*}
+    txt=${rest#*:}
+    [ -z "$txt" ] && continue
+    printf 'WARN   脚手架  %s:%s  %s\n' "${f#"$ROOT"/}" "$ln" "$(echo "$txt" | sed 's/^[[:space:]]*//' | cut -c1-110)"
+    warn=$((warn+1))
+  done < <(grep -r -n -E --include='*.md' "${EXCLUDE_DIR[@]}" "${EXCLUDE_FILE[@]}" "$pat" "${SCAN_PATHS[@]}" 2>/dev/null)
+done
+
 echo "----"
 echo "style-check 完成: ERROR=$err  WARN=$warn"
 if [ "$err" -gt 0 ]; then
   echo "存在 ERROR 级文体违规（指路尾巴/元叙述），先修复再交付。WARN 需人工确认是否为合法消歧。"
   exit 1
 fi
-echo "ERROR 级清零。WARN 为 [[wiki/ 前缀链接，逐一确认合法例外或织入化。"
+echo "ERROR 级清零。WARN 含 [[wiki/ 前缀链接与脚手架词嫌疑，逐一确认合法例外或改写。"
 exit 0

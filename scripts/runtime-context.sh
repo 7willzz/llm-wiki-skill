@@ -19,6 +19,11 @@ resolve_platform_skill_root() {
     hermes)
       printf '%s\n' "$HOME/.hermes/skills"
       ;;
+    dsh)
+      # DSH 会扫描 <agentsHome>/skills（rank 500），与 Claude Code 的软链共用这一份；
+      # 不指到 ~/.dsh/skills，避免多副本漂移。
+      printf '%s\n' "$HOME/.agents/skills"
+      ;;
     *)
       echo "不支持的平台：$1" >&2
       return 1
